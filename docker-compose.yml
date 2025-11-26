@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: hr_bot_db
+    environment:
+      POSTGRES_USER: hr_bot_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme123}
+      POSTGRES_DB: hr_bot
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - hr_bot_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hr_bot_user -d hr_bot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  bot:
+    build: .
+    container_name: hr_bot_app
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN}
+      HR_CHAT_ID: ${HR_CHAT_ID}
+      DATABASE_URL: postgresql://hr_bot_user:${DB_PASSWORD:-changeme123}@postgres:5432/hr_bot
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hr_bot_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  hr_bot_network:
+    driver: bridge
+
+
+### Шаг 5: Структура файлов должна быть такой:
+
